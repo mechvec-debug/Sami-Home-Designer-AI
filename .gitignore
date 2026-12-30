@@ -1,0 +1,19 @@
+# Secrets (NEVER commit real API keys)
+.env
+.streamlit/secrets.toml
+
+# Virtual environment & Python cache
+.venv/
+__pycache__/
+*.py[cod]
+
+# Generated workspaces, renders, archives & Blender backups
+output/
+cache/
+*.blend1
+*.zip
+_legacy_backup.zip
+
+# IDE files
+.idea/
+.vscode/

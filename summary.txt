@@ -1,0 +1,22 @@
+Sami_Home_Designer · Detected Stack Profile: Python Application (Blender + Python + parametric geometry)
+
+AI House Designer
+Proposed architecture Upload your existing 2D floor plan PDF / PNG / JPG AI floor-plan understanding Gemini Vision + OpenCV Extract dimensions, walls, rooms, doors and windows Architectural specification engine
+
+Your prompt + existing plan + design rules 3D generation Blender + Python + parametric geometry 3D house Interior and exterior Design drawings Floor plan and elevations Export GLB / OBJ / BLEND / PDF / PNG Floor-plan recognition: 2d_3d_blender_mcp - refer the repo -https://github.com/jake-jiffi/2d_3d_blender_mcp
+
+3D architectural generation: Blender refer the repo https://github.com/jake-jiffi/2d_3d_blender_mcp
+
+Prompt-driven design engine: Wadi concepts refer the repo -https://github.com/bijoor/wadi
+
+Furniture and walkthrough interface: openPlan3D concepts refer the repo https://github.com/23f2005639/planTo3D Sami_Home_Designer/ │ ├── app.py ├── config/ │ └── settings.py │ ├── modules/ │ ├── plan_upload.py │ ├── image_analyzer.py │ ├── dimension_validator.py │ ├── plan_editor.py │ ├── geometry_generator.py │ ├── interior_designer.py │ ├── exterior_designer.py │ └── export_manager.py │ ├── engine/ │ ├── gemini_client.py │ ├── blender_engine.py │ └── threejs_viewer/ │ ├── assets/ │ ├── furniture/ │ ├── doors/ │ ├── windows/ │ ├── flooring/ │ └── materials/ │ ├── prompts/ │ ├── floorplan_analysis.txt │ ├── interior_design.txt │ └── exterior_design.txt │ ├── output/ ├── input/ ├── tests/ ├── .env └── requirements.txt
+
+Features: The application should have six modules: Module Function
+
+Plan Upload Upload JPG/PNG
+AI Plan Analyzer Detect walls, rooms, doors and windows
+Dimension Verification Compare detected measurements against original
+3D House Generator Create walls, floors, doors, windows and stairs
+AI Design Studio Add furniture, colours, materials, lighting and elevation
+Export Studio Download 3D model, renders and drawings
+Active Workspace: D:\Dev\Python\Projects\Sami Home Designer AI

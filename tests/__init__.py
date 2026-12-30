@@ -1,0 +1,1 @@
+"""Test suite for Sami Home Designer AI."""

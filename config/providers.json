@@ -1,0 +1,109 @@
+{
+  "providers": {
+    "gemini": {
+      "label": "Google Gemini",
+      "adapter": "gemini",
+      "api_key_env": "GEMINI_API_KEY",
+      "supports_vision": true,
+      "default_model": "gemini-3.1-flash-lite",
+      "models": [
+        "antigravity-preview-05-2026",
+        "antigravity-preview-09-2026",
+        "antigravity-preview-latest",
+        "deep-research-max-preview-04-2026",
+        "deep-research-preview-04-2026",
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-image",
+        "gemini-2.5-flash-lite",
+        "gemini-2.5-pro",
+        "gemini-3-pro-image",
+        "gemini-3.1-flash-image",
+        "gemini-3.1-flash-lite",
+        "gemini-3.1-flash-lite-image",
+        "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.6-flash",
+        "gemini-3.7-flash",
+        "gemini-3.8-flash",
+        "gemini-4-argon",
+        "gemini-4-carbon",
+        "gemini-4-helium",
+        "gemini-4-hydrogen",
+        "gemini-4-neon",
+        "gemini-embedding-001",
+        "gemini-embedding-2",
+        "gemini-helium",
+        "gemini-nano-banana-2.1",
+        "gemini-nano-banana-3",
+        "gemini-omni-1.2-flash",
+        "gemini-omni-flash-preview"
+      ]
+    },
+    "groq": {
+      "label": "Groq",
+      "adapter": "openai_compat",
+      "base_url": "https://api.groq.com/openai/v1",
+      "api_key_env": "GROQ_API_KEY",
+      "supports_vision": false,
+      "default_model": "openai/gpt-oss-120b",
+      "models": [
+        "allam-2-7b",
+        "canopylabs/orpheus-arabic-saudi",
+        "canopylabs/orpheus-v1-english",
+        "meta-llama/llama-prompt-guard-2-22m",
+        "meta-llama/llama-prompt-guard-2-86m",
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-safeguard-20b",
+        "qwen/qwen3.8-27b",
+        "whisper-large-v3",
+        "whisper-large-v3-turbo"
+      ]
+    },
+    "cohere": {
+      "label": "Cohere",
+      "adapter": "openai_compat",
+      "base_url": "https://api.cohere.ai/compatibility/v1",
+      "api_key_env": "COHERE_API_KEY",
+      "supports_vision": true,
+      "default_model": "command-a-plus-05-2026",
+      "models": [
+        "command-a-plus-05-2026",
+        "command-a-03-2025"
+      ]
+    },
+    "nvidia": {
+      "label": "NVIDIA NIM",
+      "adapter": "openai_compat",
+      "base_url": "https://integrate.api.nvidia.com/v1",
+      "api_key_env": "NVIDIA_API_KEY",
+      "supports_vision": true,
+      "default_model": "meta/llama-3.3-70b-instruct",
+      "models": [
+        "meta/llama-3.3-70b-instruct",
+        "z-ai/glm-5.3-flash",
+        "qwen/qwen4-35b-a3b",
+        "moonshotai/kimi-k3.1-pro"
+      ]
+    }
+  },
+  "task_routing": {
+    "planning": [
+      "groq",
+      "cohere",
+      "nvidia",
+      "gemini"
+    ],
+    "summary": [
+      "cohere",
+      "groq",
+      "gemini",
+      "nvidia"
+    ],
+    "vision": [
+      "gemini",
+      "nvidia",
+      "cohere"
+    ]
+  }
+}

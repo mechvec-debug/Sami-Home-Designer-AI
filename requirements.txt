@@ -1,0 +1,25 @@
+# Core dependencies
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+python-dotenv>=1.0.0
+
+# Image processing
+opencv-python>=4.8.0
+numpy>=1.26.0
+Pillow>=10.0.0
+PyMuPDF>=1.23.0
+
+# Web framework (FastAPI app in app/ui/routes.py, served by app/main.py)
+fastapi>=0.110.0
+uvicorn>=0.29.0
+python-multipart>=0.0.9
+jinja2>=3.1.0
+
+# AI/ML
+google-generativeai>=0.5.0
+
+# Tests
+pytest>=8.0.0
+
+# NOTE: Blender is NOT a PyPI package. Install Blender separately and make
+# sure its executable is on PATH or set BLENDER_PATH in .env.

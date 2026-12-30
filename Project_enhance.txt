@@ -1,0 +1,95 @@
+## 9-step workflow turns the current CLI script into a full **project studio**, and you already have the hardest core engine pieces working (`image_analyzer.py`, `geometry_generator.py`, `blender_script.py`, and `generate_drawings.py`). The cleanest way to build this without breaking what already works is to keep `cli.py` for terminal testing, make `app.py` a **Streamlit multi-step wizard**, and save every step's artifacts into a dedicated project folder.
+
+---
+
+## 1. End-to-End Architecture (Steps 1–9)
+
+| Step | User Action in Streamlit | Engine / Module | Generated Output | Best Model / Tool |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Start Project** | Launch `streamlit run app.py`, create/resume a named project | `app.py` + `core/project_store.py` | `projects/<id>/project.json` (tracks progress across reruns) | Pure Python + Streamlit `session_state` |
+| **2. Upload 2D Plan** | Upload PNG/JPG floor plan + optional plot size / unit (ft or m) | `modules/image_analyzer.py` | Saved plan + `plan_data.json` | **Gemini Flash** (vision → strict JSON) |
+| **3. Plan Summary & Options** | Review room summary and pick from **3 design options** (e.g., *Economy Functional*, *Standard Modern*, *Heritage Courtyard*), then click **Develop Building** | `modules/concept_planner.py` | `design_options.json` (wall heights, roof type, facade style, finish tier, estimated range) | **Groq** or **Cohere** (fast structured text reasoning) |
+| **4. 3D Shell + PDF Elevations** | Build `.blend` + `.glb` + 4-sheet A3 PDF drawings matching the chosen option | `geometry_generator.py`, `blender_script.py`, `generate_drawings.py` | `house_model.blend`, `house_model.glb`, `architectural_drawings.pdf` | Deterministic Python + **Blender 5.3** |
+| **5. Room-by-Room Interiors** | Pick furniture/fixture presets per room (beds, sofas, kitchen counter, sanitaryware, wardrobes) and rebuild | `modules/interior_planner.py` + `scripts/blender_interiors.py` | `interiors.json` + updated `.blend` with `Interiors` collection | Rule-based layout math (collision-free) + **Groq/Gemini** for placement hints |
+| **6. Schematic MEP Layouts** | Generate toggleable layers/sheets for **Fresh Water**, **Drainage/Sewage**, and **Electrical** (lights, fans, switches, DB board) | `modules/mep_generator.py` + `scripts/generate_mep_sheets.py` | `mep_layouts.pdf` (3 separate color-coded sheets) + `mep_data.json` | Deterministic routing rules (wet-wall clustering, room-type circuit rules) |
+| **7. Material & Cost Estimate** | Review editable BOQ (cement, steel, blocks/bricks, sand, tiles, paint, doors/windows, MEP) and tweak local rates | `modules/boq_estimator.py` | `cost_estimate.xlsx` / `.csv` + interactive Streamlit table | Deterministic quantity takeoff from `house_geometry.json` (no LLM math hallucination) |
+| **8. Colourful 3D Views (4 Sides)** | Render North, South, East, and West exterior views | `scripts/blender_render_4sides.py` (+ optional AI restyler) | `render_north.png`, `render_south.png`, `render_east.png`, `render_west.png` | **Blender 5.3** 4-camera render → optional **NVIDIA NIM** image-to-image polish |
+| **9. Complete & Close** | Final review + export one archive and mark project closed | `modules/project_packager.py` | `<project_name>_complete.zip` + locked `status: "completed"` | Python `zipfile` |
+
+Two practical guardrails worth baking in from day one:
+* **Keep math deterministic:** Let LLMs classify rooms, suggest design styles, and write narrative summaries, but compute all wall areas, brick/cement quantities, costs, and MEP point coordinates in plain Python from `house_geometry.json` so numbers stay repeatable and auditable.
+* **Label Step 6 & Step 7 as schematic / preliminary:** Automated plumbing, drainage, electrical, and BOQ sheets are great for budgeting and contractor discussions, while final bar-bending, earthing, pipe slopes, and municipal drawings still need a licensed engineer's sign-off.
+
+---
+
+## 2. Multi-Model Strategy (Gemini + Groq + Cohere + NVIDIA NIM)
+
+Because `Groq`, `NVIDIA NIM`, and `OpenRouter` all speak the **OpenAI-compatible REST format** (via the single `openai` Python package), you can build one lightweight `engine/model_router.py` that routes each step by task instead of locking the whole app to one provider:
+
+* **Gemini (`google-genai`) — Step 2 (2D Floorplan Vision):** Keep your working `ImageAnalyzer` with `gemini-3.6-flash` / `gemini-3.1-flash-lite` fallback—it already parses floor plans into your JSON schema cleanly.
+* **Groq — Step 3 (Design Options) & Step 5 (Interior Recommendations):** Very fast inference for open-weight Llama/Qwen models, ideal for interactive Streamlit UI steps where waiting 30+ seconds feels sluggish.
+* **Cohere — Step 3 / Step 9 (Structured Summaries & Client Project Report):** Good for clean executive summaries, specification write-ups, and turning JSON outputs into readable project briefs.
+* **NVIDIA NIM (`build.nvidia.com`) — Step 8 (Photorealistic 4-Side Styling) & Vision Backup:** Gives API access to open-weight vision/text models plus image generation models so you can take Blender's exact 4-side renders and stylize them with realistic plaster, stone, exposed brick, sky, and landscaping.
+
+**Hardware note for Step 8:** Your earlier Blender log showed `Intel(R) HD Graphics 520` without Vulkan support, which means heavy local AI models or high-sample Blender Cycles renders will be slow on CPU[cite: 13]. The sweet spot for your machine is:
+1. Render fast, colorful **Blender Workbench / low-sample EEVEE** shots from 4 fixed cameras (`North`, `South`, `East`, `West`)—takes seconds and guarantees 100% accurate doors, windows, and proportions.
+2. Optionally send those 4 PNGs through a cloud image-to-image model (NVIDIA NIM or Gemini image editing) only when you click **"Enhance to Photorealistic"**.
+
+---
+
+## 3. Target Folder & Project State Structure
+
+Right now `app.py` writes straight into `./output/` and overwrites the previous run[cite: 1, 4]. Switching to per-project folders lets you pause at Step 4, close Streamlit, reopen tomorrow, and resume at Step 5:
+
+```text
+Sami Home Designer AI/
+├── app.py                        # Streamlit 9-step wizard UI (entry point)
+├── cli.py                        # Existing CLI runner (renamed from old app.py)
+├── doctor.py                     # Updated to check Streamlit, matplotlib, router keys, Blender
+├── config/
+│   └── settings.py
+├── engine/
+│   ├── blender_engine.py
+│   └── model_router.py           # Unified Gemini / Groq / Cohere / NVIDIA NIM router
+├── modules/
+│   ├── project_store.py          # Create, load, save, and close project state
+│   ├── image_analyzer.py         # Step 2 (already working)
+│   ├── concept_planner.py        # Step 3 (multi-option proposal generator)
+│   ├── geometry_generator.py     # Step 4 (already working)
+│   ├── interior_planner.py       # Step 5 (room furniture layout)
+│   ├── mep_generator.py          # Step 6 (water, drain, electrical routing)
+│   ├── boq_estimator.py          # Step 7 (material takeoff + editable ₹ rates)
+│   ├── export_manager.py         # Step 4 (.obj / .glb)
+│   └── project_packager.py       # Step 9 (ZIP bundle + close)
+├── scripts/
+│   ├── blender_script.py         # Step 4 shell + roof + parapet + corner fix
+│   ├── blender_interiors.py      # Step 5 parametric room furniture in Blender
+│   ├── blender_render_4sides.py  # Step 8 headless 4-side camera renders
+│   ├── generate_drawings.py      # Step 4 A3 PDF sheets (already built)
+│   └── generate_mep_sheets.py    # Step 6 A3 MEP PDF sheets
+└── projects/
+    └── <project_slug>/           # Isolated workspace per house design
+        ├── project.json          # Current step, selected option, status
+        ├── floorplan.png
+        ├── plan_data.json
+        ├── house_geometry.json
+        ├── house_model.blend
+        ├── architectural_drawings.pdf
+        ├── mep_layouts.pdf
+        ├── boq_estimate.csv
+        ├── renders/              # north.png, south.png, east.png, west.png
+        └── <project_slug>_final.zip
+```
+
+---
+
+## 4. Phased Build Plan (One Milestone at a Time)
+
+Building all 9 steps in one giant drop makes debugging painful. Four clean milestones keep the app runnable at every stage:
+
+1. **Milestone 1 — Streamlit Shell + Steps 1, 2, 3, 4:** Move the current CLI to `cli.py`, create `project_store.py` + `model_router.py` (Gemini + Groq/NVIDIA ready), build the Streamlit sidebar stepper, upload a 2D plan, generate 3 selectable building options, and produce `.blend` + `.glb` + A3 PDF drawings (with exterior corner caps and roof/plinth added to `blender_script.py`).
+2. **Milestone 2 — Step 5 (Room Interiors) & Step 8 (4-Side Colourful Renders):** Add parametric furniture generation per room in Blender and headless 4-camera rendering (North/South/East/West) displayed directly in a 2×2 gallery in Streamlit, with optional cloud photorealistic restyling.
+3. **Milestone 3 — Step 6 (MEP Layouts) & Step 7 (Material & Cost BOQ):** Generate schematic Fresh Water, Drainage, and Electrical sheets from room types and wet zones, plus an editable BOQ table (defaulting to Indian construction units—bags of cement, kg steel, bricks/blocks, sq.ft tiles, and INR rates you can edit live).
+4. **Milestone 4 — Step 9 (Complete, Package & Close) + `doctor.py` Update:** One-click ZIP export of every file, project archival/lock, and updated health checks across all configured providers.
+
+Would you like to kick off **Milestone 1** right now (building `project_store.py`, `model_router.py`, `concept_planner.py`, and the Streamlit `app.py` covering Steps 1–4), and which extra API keys (Groq, Cohere, or NVIDIA NIM) do you already have or plan to enable?
